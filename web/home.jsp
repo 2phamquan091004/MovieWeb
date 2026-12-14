@@ -1,4 +1,4 @@
-<%-- 
+<%--
     Document   : home
     Created on : Oct 18, 2026, 8:10:16 AM
     Author     : COMPUTER
@@ -12,35 +12,36 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Trang chủ - MovieWeb</title>
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=genre-popup-2">
     </head>
     <body>
                 <header class="header">
             <div class="header-inner">
                 <a class="logo" href="${pageContext.request.contextPath}/home">MovieWeb</a>
-                <nav class="nav">
-                    <a href="${pageContext.request.contextPath}/home">Trang chủ</a>
-                    <a href="${pageContext.request.contextPath}/home#phim-moi">Phim Mới</a>
-                    <a href="${pageContext.request.contextPath}/home#phim-le">Phim Lẻ</a>
-                    <a href="${pageContext.request.contextPath}/home#phim-bo">Phim Bộ</a>
-                </nav>
+                <jsp:include page="/WEB-INF/navigation.jsp"/>
                 <form class="search" action="${pageContext.request.contextPath}/search" method="get">
                     <input type="text" name="keyword" placeholder="Tìm kiếm phim...">
                     <button type="submit">Tìm</button>
+                    <a class="advanced-search-link" href="${pageContext.request.contextPath}/advanced-search">Nâng cao</a>
                 </form>
                 <div class="user-box">
                     <c:choose>
                         <c:when test="${not empty sessionScope.loginUser}">
-                            <span class="user-name"><c:out value="${sessionScope.loginUser.fullName}"/></span>
-                            <a href="${pageContext.request.contextPath}/history">Lịch sử xem</a>
+                            <details class="account-menu">
+    <summary title="<c:out value='${sessionScope.loginUser.username}'/>">Tài khoản: <c:out value="${sessionScope.loginUser.displayName}"/> <span class="account-arrow" aria-hidden="true">▾</span></summary>
+    <nav class="account-dropdown" aria-label="Tài khoản">
+        <a href="${pageContext.request.contextPath}/account/info">Thông tin tài khoản</a>
+        <a href="${pageContext.request.contextPath}/account/my_film">Hộp phim</a>
+        <a href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
+    </nav>
+</details>
                             <c:if test="${sessionScope.loginUser.role == 'ADMIN'}">
-                                <a href="${pageContext.request.contextPath}/admin">Quản trị</a>
+                                <a class="account-button" href="${pageContext.request.contextPath}/admin">Quản trị</a>
                             </c:if>
-                            <a href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
                         </c:when>
                         <c:otherwise>
-                            <a href="${pageContext.request.contextPath}/login">Đăng nhập</a>
-                            <a class="btn-register" href="${pageContext.request.contextPath}/register">Đăng ký</a>
+                            <a class="account-button" href="${pageContext.request.contextPath}/login">Đăng nhập</a>
+                            <a class="account-button" href="${pageContext.request.contextPath}/register">Đăng ký</a>
                         </c:otherwise>
                     </c:choose>
                 </div>
@@ -59,7 +60,7 @@
                                 <h2>Phim mới</h2>
                             </div>
                             <div class="movie-grid">
-                                <c:forEach var="m" items="${movies}" end="7">
+                                <c:forEach var="m" items="${movies}" end="6">
                                     <a class="movie-card"
                                        href="${pageContext.request.contextPath}/movie?id=${m.movieId}">
                                         <div class="poster">
@@ -74,78 +75,54 @@
                             </div>
                         </section>
 
-                        <section class="section" id="phim-bo">
+                        <section class="section" id="tat-ca-phim">
                             <div class="section-head">
-                                <h2>Phim bộ</h2>
+                                <h2>Tất cả phim</h2>
                             </div>
                             <div class="movie-grid">
                                 <c:forEach var="m" items="${movies}">
-                                    <c:if test="${m.series}">
-                                        <a class="movie-card"
-                                           href="${pageContext.request.contextPath}/movie?id=${m.movieId}">
-                                            <div class="poster">
-                                                <img src="${pageContext.request.contextPath}/${m.posterUrl}"
-                                                     alt="<c:out value='${m.title}'/>">
-                                                <span class="badge">Phim bộ</span>
-                                            </div>
-                                            <h3 class="movie-title"><c:out value="${m.title}"/></h3>
-                                            <span class="movie-year">${m.releaseYear}</span>
-                                        </a>
-                                    </c:if>
-                                </c:forEach>
-                            </div>
-                        </section>
 
-                        <section class="section" id="phim-le">
-                            <div class="section-head">
-                                <h2>Phim lẻ</h2>
-                            </div>
-                            <div class="movie-grid">
-                                <c:forEach var="m" items="${movies}">
-                                    <c:if test="${!m.series}">
                                         <a class="movie-card"
                                            href="${pageContext.request.contextPath}/movie?id=${m.movieId}">
                                             <div class="poster">
                                                 <img src="${pageContext.request.contextPath}/${m.posterUrl}"
                                                      alt="<c:out value='${m.title}'/>">
-                                                <span class="badge">Phim lẻ</span>
+                                                <span class="badge">${m.series ? 'Phim bộ' : 'Phim lẻ'}</span>
                                             </div>
                                             <h3 class="movie-title"><c:out value="${m.title}"/></h3>
                                             <span class="movie-year">${m.releaseYear}</span>
                                         </a>
-                                    </c:if>
+
                                 </c:forEach>
                             </div>
                         </section>
                     </c:otherwise>
                 </c:choose>
             </main>
-
             <aside class="sidebar">
                 <div class="sidebar-box">
                     <h3 class="side-title">Phim mới nhất</h3>
                     <ol class="top-list">
-                        <c:forEach var="m" items="${movies}" end="5" varStatus="st">
+                        <c:forEach var="m" items="${movies}" end="6" varStatus="st">
                             <li>
                                 <span class="rank">${st.count}</span>
-                                <a href="${pageContext.request.contextPath}/movie?id=${m.movieId}">
-                                    <c:out value="${m.title}"/>
-                                </a>
+                                <a href="${pageContext.request.contextPath}/movie?id=${m.movieId}"><c:out value="${m.title}"/></a>
                             </li>
                         </c:forEach>
                     </ol>
+                    <c:if test="${empty movies}"><p class="empty">Chưa có phim nào.</p></c:if>
                 </div>
-                <div class="sidebar-box sidebar-gap">
-                    <h3 class="side-title">Thể loại</h3>
-                    <ul class="genre-menu">
-                        <c:forEach var="g" items="${allGenres}">
+                <div class="sidebar-box sidebar-gap" id="most-viewed">
+                    <h3 class="side-title">Được xem nhiều nhất</h3>
+                    <ol class="top-list">
+                        <c:forEach var="m" items="${mostViewedMovies}" varStatus="st">
                             <li>
-                                <a href="${pageContext.request.contextPath}/genre?id=${g.genreId}">
-                                    <c:out value="${g.name}"/>
-                                </a>
+                                <span class="rank">${st.count}</span>
+                                <a href="${pageContext.request.contextPath}/movie?id=${m.movieId}"><c:out value="${m.title}"/></a>
                             </li>
                         </c:forEach>
-                    </ul>
+                    </ol>
+                    <c:if test="${empty mostViewedMovies}"><p class="empty">Chưa có phim nào.</p></c:if>
                 </div>
             </aside>
         </div>

@@ -7,6 +7,20 @@ public class Movie {
 
     private int movieId;
     private String title;
+    private String producer = "";
+    private String releaseStatus = "airing";
+
+    public String getProducer() { return producer; }
+    public void setProducer(String producer) { this.producer = producer; }
+    public String getReleaseStatus() { return releaseStatus; }
+    public void setReleaseStatus(String releaseStatus) { this.releaseStatus = releaseStatus; }
+    public String getReleaseStatusLabel() {
+        return switch (releaseStatus) {
+            case "upcoming" -> "Chưa công chiếu";
+            case "completed" -> "Đã hoàn thành";
+            default -> "Đang công chiếu";
+        };
+    }
     private String description;
     private int releaseYear;
     private String posterUrl;

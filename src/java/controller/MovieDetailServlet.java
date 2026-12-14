@@ -36,6 +36,15 @@ public class MovieDetailServlet extends HttpServlet {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
             }
+            jakarta.servlet.http.HttpSession session = request.getSession();
+            if (session.getAttribute("csrfToken") == null) {
+                session.setAttribute("csrfToken", java.util.UUID.randomUUID().toString());
+            }
+            model.User user = (model.User) session.getAttribute("loginUser");
+            int libraryState = user == null ? 0 : new dao.LibraryDAO().getState(user.getUserId(), movieId);
+            request.setAttribute("saved", libraryState > 0);
+            request.setAttribute("favorite", libraryState == 2);
+            response.setHeader("Cache-Control", "no-store");
             request.setAttribute("movie", movie);
             request.setAttribute("genres", genreDAO.getGenresByMovieId(movieId));
             request.getRequestDispatcher("/movie-detail.jsp")

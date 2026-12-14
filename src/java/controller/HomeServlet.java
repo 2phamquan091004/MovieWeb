@@ -1,6 +1,6 @@
 package controller;
 
-import dao.GenreDAO;
+
 import dao.MovieDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -19,7 +19,7 @@ import model.Movie;
 public class HomeServlet extends HttpServlet {
 
     private final MovieDAO movieDAO = new MovieDAO();
-    private final GenreDAO genreDAO = new GenreDAO();
+
 
     @Override
     protected void doGet(HttpServletRequest request,
@@ -27,7 +27,11 @@ public class HomeServlet extends HttpServlet {
         try {
             List<Movie> movies = movieDAO.getAllMovies();
             request.setAttribute("movies", movies);
-            request.setAttribute("allGenres", genreDAO.getAllGenres());
+            request.setAttribute("mostViewedMovies", movies.stream()
+                    .sorted(java.util.Comparator.comparingLong(Movie::getViewCount).reversed()
+                            .thenComparing(java.util.Comparator.comparingInt(Movie::getMovieId).reversed()))
+                    .limit(7).toList());
+
             request.getRequestDispatcher("/home.jsp").forward(request, response);
         } catch (SQLException | ClassNotFoundException e) {
             throw new ServletException(e);

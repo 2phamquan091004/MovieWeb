@@ -41,10 +41,6 @@
         <servlet-class>controller.VideoServlet</servlet-class>
     </servlet>
     <servlet>
-        <servlet-name>AdminFilter</servlet-name>
-        <servlet-class>controller.AdminFilter</servlet-class>
-    </servlet>
-    <servlet>
         <servlet-name>AdminServlet</servlet-name>
         <servlet-class>controller.AdminServlet</servlet-class>
     </servlet>
@@ -92,10 +88,6 @@
     <servlet-mapping>
         <servlet-name>VideoServlet</servlet-name>
         <url-pattern>/videos/*</url-pattern>
-    </servlet-mapping>
-    <servlet-mapping>
-        <servlet-name>AdminFilter</servlet-name>
-        <url-pattern>/admin</url-pattern>
     </servlet-mapping>
     <servlet-mapping>
         <servlet-name>AdminServlet</servlet-name>

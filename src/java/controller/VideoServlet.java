@@ -20,10 +20,11 @@ import java.util.regex.Pattern;
 @WebServlet(name = "VideoServlet", urlPatterns = {"/videos/*"})
 public class VideoServlet extends HttpServlet {
 
+    static final Path UPLOAD_DIR = Path.of(System.getProperty("catalina.base"), "movieweb-videos");
     private static final Path VIDEO_DIR
             = Paths.get("C:/MovieVideos").toAbsolutePath().normalize();
     private static final Pattern NAME_PATTERN
-            = Pattern.compile("^/[A-Za-z0-9._-]+\\.mp4$");
+            = Pattern.compile("^/[A-Za-z0-9._-]+\\.(mp4|mkv|webm)$");
     private static final Pattern RANGE_PATTERN
             = Pattern.compile("^bytes=(\\d{0,18})-(\\d{0,18})$");
     private static final int BUFFER_SIZE = 64 * 1024;
@@ -37,7 +38,10 @@ public class VideoServlet extends HttpServlet {
             return;
         }
         Path file = VIDEO_DIR.resolve(name.substring(1)).normalize();
-        if (!file.startsWith(VIDEO_DIR) || !Files.isRegularFile(file)) {
+        if (!Files.isRegularFile(file)) {
+            file = UPLOAD_DIR.resolve(name.substring(1)).normalize();
+        }
+        if (!Files.isRegularFile(file)) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
@@ -52,7 +56,7 @@ public class VideoServlet extends HttpServlet {
         }
         long start = range[0];
         long end = range[1];
-        response.setContentType("video/mp4");
+        response.setContentType(name.endsWith(".webm") ? "video/webm" : name.endsWith(".mkv") ? "video/x-matroska" : "video/mp4");
         response.setHeader("Accept-Ranges", "bytes");
         if (rangeHeader != null) {
             response.setStatus(HttpServletResponse.SC_PARTIAL_CONTENT);

@@ -19,7 +19,7 @@ import util.PasswordUtil;
 public class RegisterServlet extends HttpServlet {
 
     private static final Pattern USERNAME_PATTERN
-            = Pattern.compile("^[A-Za-z0-9_]{4,30}$");
+            = Pattern.compile("^[A-Za-z0-9_]{4,50}$");
     private static final Pattern EMAIL_PATTERN
             = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     private static final int MIN_PASSWORD_LENGTH = 6;
@@ -70,10 +70,10 @@ public class RegisterServlet extends HttpServlet {
             String password, String confirm)
             throws SQLException, ClassNotFoundException {
         if (!USERNAME_PATTERN.matcher(username).matches()) {
-            return "Tên đăng nhập gồm 4-30 ký tự: chữ cái không dấu, số hoặc dấu gạch dưới.";
+            return "Tên người dùng gồm 4-50 ký tự: chữ cái không dấu, số hoặc dấu gạch dưới.";
         }
-        if (fullName.isEmpty() || fullName.length() > MAX_TEXT_LENGTH) {
-            return "Họ tên không được để trống và tối đa 100 ký tự.";
+        if (fullName.isEmpty() || fullName.codePointCount(0, fullName.length()) > 50) {
+            return "Họ tên không được để trống và tối đa 50 ký tự.";
         }
         if (email.length() > MAX_TEXT_LENGTH
                 || !EMAIL_PATTERN.matcher(email).matches()) {
@@ -87,7 +87,7 @@ public class RegisterServlet extends HttpServlet {
             return "Mật khẩu nhập lại không khớp.";
         }
         if (userDAO.existsByUsername(username)) {
-            return "Tên đăng nhập đã được sử dụng.";
+            return "Tên người dùng đã được sử dụng.";
         }
         if (userDAO.existsByEmail(email)) {
             return "Email đã được đăng ký.";

@@ -12,35 +12,36 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Không tìm thấy trang - MovieWeb</title>
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=genre-popup-2">
     </head>
     <body>
                 <header class="header">
             <div class="header-inner">
                 <a class="logo" href="${pageContext.request.contextPath}/home">MovieWeb</a>
-                <nav class="nav">
-                    <a href="${pageContext.request.contextPath}/home">Trang chủ</a>
-                    <a href="${pageContext.request.contextPath}/home#phim-moi">Phim Mới</a>
-                    <a href="${pageContext.request.contextPath}/home#phim-le">Phim Lẻ</a>
-                    <a href="${pageContext.request.contextPath}/home#phim-bo">Phim Bộ</a>
-                </nav>
+                <jsp:include page="/WEB-INF/navigation.jsp"/>
                 <form class="search" action="${pageContext.request.contextPath}/search" method="get">
                     <input type="text" name="keyword" placeholder="Tìm kiếm phim...">
                     <button type="submit">Tìm</button>
+                    <a class="advanced-search-link" href="${pageContext.request.contextPath}/advanced-search">Nâng cao</a>
                 </form>
                 <div class="user-box">
                     <c:choose>
                         <c:when test="${not empty sessionScope.loginUser}">
-                            <span class="user-name"><c:out value="${sessionScope.loginUser.fullName}"/></span>
-                            <a href="${pageContext.request.contextPath}/history">Lịch sử xem</a>
+                            <details class="account-menu">
+    <summary title="<c:out value='${sessionScope.loginUser.username}'/>">Tài khoản: <c:out value="${sessionScope.loginUser.displayName}"/> <span class="account-arrow" aria-hidden="true">▾</span></summary>
+    <nav class="account-dropdown" aria-label="Tài khoản">
+        <a href="${pageContext.request.contextPath}/account/info">Thông tin tài khoản</a>
+        <a href="${pageContext.request.contextPath}/account/my_film">Hộp phim</a>
+        <a href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
+    </nav>
+</details>
                             <c:if test="${sessionScope.loginUser.role == 'ADMIN'}">
-                                <a href="${pageContext.request.contextPath}/admin">Quản trị</a>
+                                <a class="account-button" href="${pageContext.request.contextPath}/admin">Quản trị</a>
                             </c:if>
-                            <a href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
                         </c:when>
                         <c:otherwise>
-                            <a href="${pageContext.request.contextPath}/login">Đăng nhập</a>
-                            <a class="btn-register" href="${pageContext.request.contextPath}/register">Đăng ký</a>
+                            <a class="account-button" href="${pageContext.request.contextPath}/login">Đăng nhập</a>
+                            <a class="account-button" href="${pageContext.request.contextPath}/register">Đăng ký</a>
                         </c:otherwise>
                     </c:choose>
                 </div>

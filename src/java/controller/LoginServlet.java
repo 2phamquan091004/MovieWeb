@@ -40,11 +40,11 @@ public class LoginServlet extends HttpServlet {
         String password = request.getParameter("password");
         password = password == null ? "" : password;
         try {
-            User user = userDAO.findByUsername(username);
+            User user = userDAO.findByLoginIdentifier(username);
             if (user == null
                     || !PasswordUtil.verify(password, user.getPasswordHash())) {
                 request.setAttribute("error",
-                        "Tên đăng nhập hoặc mật khẩu không đúng.");
+                        "Tên người dùng/email hoặc mật khẩu không đúng.");
                 request.setAttribute("username", username);
                 request.getRequestDispatcher("/login.jsp")
                         .forward(request, response);

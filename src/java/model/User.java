@@ -56,6 +56,14 @@ public class User {
         this.passwordHash = passwordHash;
     }
 
+    public String getDisplayName() {
+        String name = username;
+        if (name == null || name.codePointCount(0, name.length()) <= 16) {
+            return name;
+        }
+        return name.substring(0, name.offsetByCodePoints(0, 16)) + "...";
+    }
+
     public String getFullName() {
         return fullName;
     }

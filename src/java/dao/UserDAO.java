@@ -11,21 +11,49 @@ import util.DBContext;
  * Truy vấn dữ liệu tài khoản người dùng từ cơ sở dữ liệu.
  */
 public class UserDAO {
+    public User findProfileById(int userId) throws SQLException, ClassNotFoundException {
+        try (Connection connection = DBContext.getConnection();
+                PreparedStatement query = connection.prepareStatement(
+                        "SELECT UserId, Username, FullName, Email, Role FROM Users WHERE UserId=?")) {
+            query.setInt(1, userId);
+            try (ResultSet rows = query.executeQuery()) {
+                if (!rows.next()) {
+                    return null;
+                }
+                User user = new User(rows.getInt("UserId"), rows.getString("Username"),
+                        null, rows.getString("FullName"), rows.getString("Email"));
+                user.setRole(rows.getString("Role"));
+                return user;
+            }
+        }
+    }
+    public boolean updateProfile(int userId, String username, String fullName, String email)
+            throws SQLException, ClassNotFoundException {
+        try (Connection connection = DBContext.getConnection();
+                PreparedStatement update = connection.prepareStatement(
+                        "UPDATE Users SET Username=?, FullName=?, Email=? WHERE UserId=?")) {
+            update.setString(1, username);
+            update.setString(2, fullName);
+            update.setString(3, email);
+            update.setInt(4, userId);
+            return update.executeUpdate() == 1;
+        }
+    }
 
     /**
-     * Tìm tài khoản theo tên đăng nhập.
+     * Tìm tài khoản theo tên người dùng hoặc email.
      *
-     * @param username tên đăng nhập
+     * @param identifier tên người dùng hoặc email
      * @return tài khoản (có cả chuỗi băm mật khẩu), hoặc null nếu không có
      * @throws SQLException nếu truy vấn lỗi
      * @throws ClassNotFoundException nếu thiếu driver JDBC
      */
-    public User findByUsername(String username)
+    public User findByLoginIdentifier(String identifier)
             throws SQLException, ClassNotFoundException {
         String sql = "SELECT UserId, Username, PasswordHash, FullName, Email, Role "
-                + "FROM Users WHERE Username = ?";
+                + (identifier.contains("@") ? "FROM Users WHERE Email = ?" : "FROM Users WHERE Username = ?");
         try (Connection conn = DBContext.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, username);
+            ps.setString(1, identifier);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     User user = new User(
@@ -58,9 +86,9 @@ public class UserDAO {
     }
 
     /**
-     * Kiểm tra tên đăng nhập đã tồn tại chưa.
+     * Kiểm tra tên người dùng đã tồn tại chưa.
      *
-     * @param username tên đăng nhập
+     * @param username tên người dùng
      * @return true nếu đã tồn tại
      * @throws SQLException nếu truy vấn lỗi
      * @throws ClassNotFoundException nếu thiếu driver JDBC

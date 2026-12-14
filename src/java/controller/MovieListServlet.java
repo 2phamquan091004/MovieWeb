@@ -61,23 +61,43 @@ public class MovieListServlet extends HttpServlet {
     private void handleGenre(HttpServletRequest request,
             HttpServletResponse response, int page) throws SQLException,
             ClassNotFoundException, ServletException, IOException {
-        int genreId;
-        try {
-            genreId = Integer.parseInt(request.getParameter("id"));
-        } catch (NumberFormatException e) {
-            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+        String type = request.getParameter("type");
+        if (type != null) {
+            String url = request.getContextPath() + "/genre?type=" + type + "&page=";
+            if ("new".equals(type)) {
+                List<Movie> newest = movieDAO.getAllMovies().stream().limit(7).toList();
+                show(request, response, newest, "Phim mới", url, newest.size(), 1, 1);
+            } else if ("single".equals(type) || "series".equals(type)) {
+                MovieDAO.SearchResult result = movieDAO.advancedSearch(
+                        "", "", null, type, "", List.of(), page);
+                show(request, response, result.movies(), "single".equals(type) ? "Phim lẻ" : "Phim bộ",
+                        url, result.total(), result.page(), result.pages());
+            } else {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            }
             return;
         }
-        Genre genre = genreDAO.getGenreById(genreId);
+        String key = request.getParameter("id");
+        List<Genre> genres = genreDAO.getAllGenres();
+        Genre genre = genres.stream()
+                .filter(g -> g.getSlug().equals(key) || Integer.toString(g.getGenreId()).equals(key))
+                .findFirst().orElse(null);
         if (genre == null) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
+        String url = request.getContextPath() + "/genre?id=" + genre.getSlug();
+        if (!genre.getSlug().equals(key)) {
+            response.sendRedirect(url + (page > 1 ? "&page=" + page : ""));
+            return;
+        }
+        request.setAttribute("allGenres", genres);
+        int genreId = genre.getGenreId();
         int total = movieDAO.countByGenre(genreId);
         int totalPages = calcTotalPages(total);
         int currentPage = clampPage(page, totalPages);
         List<Movie> movies = movieDAO.getMoviesByGenre(genreId, currentPage, PAGE_SIZE);
-        String baseUrl = request.getContextPath() + "/genre?id=" + genreId + "&page=";
+        String baseUrl = url + "&page=";
         show(request, response, movies, "Thể loại: " + genre.getName(), baseUrl,
                 total, currentPage, totalPages);
     }
@@ -92,7 +112,10 @@ public class MovieListServlet extends HttpServlet {
         request.setAttribute("total", total);
         request.setAttribute("currentPage", currentPage);
         request.setAttribute("totalPages", totalPages);
-        request.setAttribute("allGenres", genreDAO.getAllGenres());
+        request.setAttribute("catalog", "/genre".equals(request.getServletPath()));
+        if (request.getAttribute("allGenres") == null) {
+            request.setAttribute("allGenres", genreDAO.getAllGenres());
+        }
         request.getRequestDispatcher("/movie-list.jsp").forward(request, response);
     }
 

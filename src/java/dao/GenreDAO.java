@@ -25,7 +25,7 @@ public class GenreDAO {
     public List<Genre> getGenresByMovieId(int movieId)
             throws SQLException, ClassNotFoundException {
         List<Genre> list = new ArrayList<>();
-        String sql = "SELECT g.GenreId, g.Name FROM Genre g "
+        String sql = "SELECT g.GenreId, g.Name, g.Category FROM Genre g "
                 + "JOIN Movie_Genre mg ON g.GenreId = mg.GenreId "
                 + "WHERE mg.MovieId = ? ORDER BY g.Name";
         try (Connection conn = DBContext.getConnection();
@@ -33,8 +33,9 @@ public class GenreDAO {
             ps.setInt(1, movieId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    list.add(new Genre(rs.getInt("GenreId"),
-                            rs.getString("Name")));
+                    Genre genre = new Genre(rs.getInt("GenreId"), rs.getString("Name"));
+                    genre.setCategory(rs.getString("Category"));
+                    list.add(genre);
                 }
             }
         }
@@ -51,12 +52,14 @@ public class GenreDAO {
     public List<Genre> getAllGenres()
             throws SQLException, ClassNotFoundException {
         List<Genre> list = new ArrayList<>();
-        String sql = "SELECT GenreId, Name FROM Genre ORDER BY Name";
+        String sql = "SELECT GenreId, Name, Category FROM Genre WHERE NOT (Category = 'elements' AND Name = N'Khác') ORDER BY GenreId";
         try (Connection conn = DBContext.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql);
                 ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                list.add(new Genre(rs.getInt("GenreId"), rs.getString("Name")));
+                Genre genre = new Genre(rs.getInt("GenreId"), rs.getString("Name"));
+                genre.setCategory(rs.getString("Category"));
+                list.add(genre);
             }
         }
         return list;

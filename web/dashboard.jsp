@@ -21,11 +21,18 @@
                 <a class="logo" href="${pageContext.request.contextPath}/home">MovieWeb</a>
                 <nav class="nav">
                     <a href="${pageContext.request.contextPath}/home">Trang chủ</a>
-                    <a href="${pageContext.request.contextPath}/admin">Quản trị</a>
+
                 </nav>
                 <div class="user-box">
-                    <span class="user-name"><c:out value="${sessionScope.loginUser.fullName}"/></span>
-                    <a href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
+                    <a class="account-button" href="${pageContext.request.contextPath}/admin">Quản trị</a>
+                    <details class="account-menu">
+    <summary title="<c:out value='${sessionScope.loginUser.username}'/>">Tài khoản: <c:out value="${sessionScope.loginUser.displayName}"/> <span class="account-arrow" aria-hidden="true">▾</span></summary>
+    <nav class="account-dropdown" aria-label="Tài khoản">
+        <a href="${pageContext.request.contextPath}/account/info">Thông tin tài khoản</a>
+        <a href="${pageContext.request.contextPath}/account/my_film">Hộp phim</a>
+        <a href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
+    </nav>
+</details>
                 </div>
             </div>
         </header>
@@ -102,15 +109,16 @@
                                 <td>
                                     <div class="admin-actions">
                                         <a class="btn-small"
-                                           href="${pageContext.request.contextPath}/movie?id=${m.movieId}">Sửa</a>
+                                           href="${pageContext.request.contextPath}/admin/movie?id=${m.movieId}">Sửa</a>
                                         <form class="inline-form"
-                                              action="${pageContext.request.contextPath}/movie"
+                                              action="${pageContext.request.contextPath}/admin/movie"
                                               method="post"
                                               onsubmit="return confirm('Xóa phim này? Thao tác không thể hoàn tác.');">
                                             <input type="hidden" name="csrf" value="${sessionScope.csrfToken}">
                                             <input type="hidden" name="action" value="delete">
                                             <input type="hidden" name="id" value="${m.movieId}">
                                             <button type="submit" class="btn-small btn-danger">Xóa</button>
+                                        </form>
                                             <form class="inline-form"
                                                   action="${pageContext.request.contextPath}/admin/movie"
                                                   method="post">
@@ -119,7 +127,6 @@
                                                 <input type="hidden" name="id" value="${m.movieId}">
                                                 <button type="submit" class="btn-small">${m.approved ? 'Ẩn' : 'Duyệt'}</button>
                                             </form>
-                                        </form>
                                     </div>
                                 </td>
                             </tr>

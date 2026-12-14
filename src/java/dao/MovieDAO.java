@@ -14,10 +14,65 @@ import java.sql.Statement;
  * Truy vấn dữ liệu phim từ cơ sở dữ liệu.
  */
 public class MovieDAO {
+    public record SearchResult(List<Movie> movies, int total, int page, int pages) {}
+
+    public SearchResult advancedSearch(String keyword, String producer, Integer year,
+            String type, String status, List<Integer> genres, int requestedPage)
+            throws SQLException, ClassNotFoundException {
+        StringBuilder where = new StringBuilder("WHERE IsApproved=1");
+        List<Object> parameters = new ArrayList<>();
+        if (!keyword.isEmpty()) {
+            where.append(" AND Title COLLATE Vietnamese_CI_AI LIKE ?");
+            parameters.add("%" + keyword + "%");
+        }
+        if (!producer.isEmpty()) {
+            where.append(" AND Producer COLLATE Vietnamese_CI_AI LIKE ?");
+            parameters.add("%" + producer + "%");
+        }
+        if (year != null) {
+            where.append(" AND ReleaseYear=?");
+            parameters.add(year);
+        }
+        if (!type.isEmpty()) {
+            where.append(" AND IsSeries=?");
+            parameters.add("series".equals(type));
+        }
+        if (!status.isEmpty()) {
+            where.append(" AND ReleaseStatus=?");
+            parameters.add(status);
+        }
+        for (Integer genre : genres) {
+            where.append(" AND MovieId IN (SELECT MovieId FROM Movie_Genre WHERE GenreId=?)");
+            parameters.add(genre);
+        }
+        try (Connection connection = DBContext.getConnection()) {
+            int total;
+            try (PreparedStatement count = connection.prepareStatement("SELECT COUNT(*) FROM Movie " + where)) {
+                for (int i = 0; i < parameters.size(); i++) count.setObject(i + 1, parameters.get(i));
+                try (ResultSet rows = count.executeQuery()) {
+                    rows.next();
+                    total = rows.getInt(1);
+                }
+            }
+            int pages = (total + 11) / 12;
+            int page = Math.max(1, Math.min(requestedPage, Math.max(1, pages)));
+            List<Movie> movies = new ArrayList<>();
+            try (PreparedStatement query = connection.prepareStatement(
+                    SELECT_COLUMNS + where + " " + ORDER_NEWEST + PAGING)) {
+                for (int i = 0; i < parameters.size(); i++) query.setObject(i + 1, parameters.get(i));
+                query.setInt(parameters.size() + 1, (page - 1) * 12);
+                query.setInt(parameters.size() + 2, 12);
+                try (ResultSet rows = query.executeQuery()) {
+                    while (rows.next()) movies.add(mapMovie(rows));
+                }
+            }
+            return new SearchResult(movies, total, page, pages);
+        }
+    }
 
         private static final String SELECT_COLUMNS = "SELECT MovieId, Title, "
             + "Description, ReleaseYear, PosterUrl, Actors, IsSeries, "
-            + "ViewCount, IsApproved FROM Movie ";
+            + "ViewCount, IsApproved, Producer, ReleaseStatus FROM Movie ";
     private static final String ORDER_NEWEST = "ORDER BY CreatedAt DESC, MovieId DESC ";
     private static final String PAGING = "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
 
@@ -167,6 +222,8 @@ public class MovieDAO {
                 rs.getBoolean("IsSeries"));
         movie.setViewCount(rs.getInt("ViewCount"));
         movie.setApproved(rs.getBoolean("IsApproved"));
+        movie.setProducer(rs.getString("Producer"));
+        movie.setReleaseStatus(rs.getString("ReleaseStatus"));
         return movie;
     }
 
@@ -285,7 +342,7 @@ public class MovieDAO {
      */
     public int insert(Movie movie) throws SQLException, ClassNotFoundException {
         String sql = "INSERT INTO Movie (Title, Description, ReleaseYear, "
-                + "PosterUrl, Actors, IsSeries) VALUES (?, ?, ?, ?, ?, ?)";
+                + "PosterUrl, Actors, IsSeries, Producer, ReleaseStatus) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBContext.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql,
                         Statement.RETURN_GENERATED_KEYS)) {
@@ -295,6 +352,8 @@ public class MovieDAO {
             ps.setString(4, movie.getPosterUrl());
             ps.setString(5, movie.getActors());
             ps.setBoolean(6, movie.isSeries());
+            ps.setString(7, movie.getProducer());
+            ps.setString(8, movie.getReleaseStatus());
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 rs.next();
@@ -338,7 +397,7 @@ public class MovieDAO {
      */
     public void update(Movie movie) throws SQLException, ClassNotFoundException {
         String sql = "UPDATE Movie SET Title = ?, Description = ?, "
-                + "ReleaseYear = ?, PosterUrl = ?, Actors = ?, IsSeries = ? "
+                + "ReleaseYear = ?, PosterUrl = ?, Actors = ?, IsSeries = ?, Producer = ?, ReleaseStatus = ? "
                 + "WHERE MovieId = ?";
         try (Connection conn = DBContext.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -348,7 +407,9 @@ public class MovieDAO {
             ps.setString(4, movie.getPosterUrl());
             ps.setString(5, movie.getActors());
             ps.setBoolean(6, movie.isSeries());
-            ps.setInt(7, movie.getMovieId());
+            ps.setString(7, movie.getProducer());
+            ps.setString(8, movie.getReleaseStatus());
+            ps.setInt(9, movie.getMovieId());
             ps.executeUpdate();
         }
     }
