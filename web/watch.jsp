@@ -31,7 +31,7 @@
         <a href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
     </nav>
 </details>
-                            <c:if test="${sessionScope.loginUser.role == 'ADMIN'}">
+                            <c:if test="${sessionScope.loginUser.role == 'ADMIN' or sessionScope.loginUser.role == 'STAFF'}">
                                 <a class="account-button" href="${pageContext.request.contextPath}/admin">Quản trị</a>
                             </c:if>
                         </c:when>
@@ -57,7 +57,7 @@
             <div class="player">
                 <c:choose>
                     <c:when test="${fn:contains(currentEpisode.videoUrl, 'youtube.com/embed/')}">
-                        <iframe src="<c:out value='${currentEpisode.videoUrl}'/>"
+                        <iframe id="youtubePlayer" src="<c:out value='${currentEpisode.videoUrl}'/>${fn:contains(currentEpisode.videoUrl, '?') ? '&amp;' : '?'}enablejsapi=1"
                                 title="<c:out value='${movie.title}'/>"
                                 allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                 allowfullscreen></iframe>
@@ -96,6 +96,16 @@
             </c:if>
         </main>
 
+        <c:if test="${movie.series && currentEpisode.episodeNumber < episodes[fn:length(episodes) - 1].episodeNumber}">
+            <dialog id="nextEpisodeDialog" class="resume-dialog" aria-labelledby="nextEpisodeQuestion">
+                <h2 id="nextEpisodeQuestion">Xem tập kế tiếp?</h2>
+                <div class="resume-actions">
+                    <button type="button" id="nextEpisodeYes">Có</button>
+                    <button type="button" id="nextEpisodeNo">Không</button>
+                </div>
+            </dialog>
+            <script src="<c:url value='/js/next-episode.js'/>" defer></script>
+        </c:if>
         <dialog id="resumeDialog" class="resume-dialog" aria-labelledby="resumeQuestion">
             <p id="resumeQuestion">Trước đó bạn đã xem tới</p>
             <strong id="resumeTime" class="resume-time"></strong>

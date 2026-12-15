@@ -89,6 +89,11 @@ public class AdminMovieServlet extends HttpServlet {
                 return;
             }
             if ("delete".equals(action)) {
+                model.User actor = (model.User) request.getSession().getAttribute("loginUser");
+                if (!"ADMIN".equals(actor.getRole())) {
+                    response.sendError(403);
+                    return;
+                }
                 int movieId = Integer.parseInt(request.getParameter("id"));
                 movieDAO.deleteMovie(movieId);
                 response.sendRedirect(request.getContextPath() + "/admin?msg=deleted");
@@ -178,7 +183,6 @@ public class AdminMovieServlet extends HttpServlet {
         }
         String actors = clean(request.getParameter("actors"));
         boolean isSeries = videos.size() >= 2 || "true".equals(request.getParameter("isSeries")) || "on".equals(request.getParameter("isSeries"));
-        String[] genreParams = request.getParameterValues("genreIds");
         List<Integer> genreIds = new ArrayList<>();
         List<Genre> availableGenres = genreDAO.getAllGenres();
         for (String category : List.of("representation", "release", "origin", "elements")) {
@@ -310,16 +314,6 @@ public class AdminMovieServlet extends HttpServlet {
         request.setAttribute("error", error);
         request.getRequestDispatcher("/movie-form.jsp")
                 .forward(request, response);
-    }
-
-    private List<Integer> toIntList(String[] values) {
-        List<Integer> list = new ArrayList<>();
-        if (values != null) {
-            for (String value : values) {
-                list.add(Integer.parseInt(value));
-            }
-        }
-        return list;
     }
 
     private String clean(String value) {

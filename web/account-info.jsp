@@ -8,9 +8,9 @@
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <title>Thông tin tài khoản - MovieWeb</title>
-            <link rel="stylesheet" href="<c:url value='/css/style.css?v=genre-popup-2'/>">
+            <link rel="stylesheet" href="<c:url value='/css/style.css?v=profile-actions1'/>">
     </head>
-    <body>
+    <body class="profile-page">
         <header class="header">
             <div class="header-inner">
                 <a class="logo" href="${pageContext.request.contextPath}/home">MovieWeb</a>
@@ -31,7 +31,7 @@
                                     <a href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
                                 </nav>
                             </details>
-                            <c:if test="${sessionScope.loginUser.role == 'ADMIN'}">
+                            <c:if test="${sessionScope.loginUser.role == 'ADMIN' or sessionScope.loginUser.role == 'STAFF'}">
                                 <a class="account-button" href="${pageContext.request.contextPath}/admin">Quản trị</a>
                             </c:if>
                         </c:when>
@@ -49,13 +49,29 @@
                 <input type="hidden" name="csrf" value="<c:out value='${sessionScope.csrfToken}'/>">
                 <div class="form-group"><label for="username">Tên người dùng</label>
                     <input id="username" name="username" required minlength="4" maxlength="50" pattern="[A-Za-z0-9_]{4,50}" value="<c:out value='${sessionScope.loginUser.username}'/>"></div>
+                <c:if test="${sessionScope.loginUser.role != 'STAFF'}">
                 <div class="form-group"><label for="fullName">Họ tên</label>
                     <input id="fullName" name="fullName" required maxlength="50" value="<c:out value='${sessionScope.loginUser.fullName}'/>"></div>
                 <div class="form-group"><label for="email">Email</label>
                     <input id="email" name="email" type="email" required maxlength="100" value="<c:out value='${sessionScope.loginUser.email}'/>"></div>
-                <button class="library-button" type="submit">Lưu thông tin</button>
+                </c:if>
+                <button class="library-button profile-action" type="submit">Lưu thông tin</button>
                 <p id="profileStatus" role="status"></p>
             </form>
+            <c:if test="${sessionScope.loginUser.role == 'USER'}">
+                <button type="button" class="library-button profile-action btn-danger"
+                        onclick="document.getElementById('deleteSelfDialog').showModal()">Xóa tài khoản</button>
+                <dialog id="deleteSelfDialog" class="resume-dialog" aria-labelledby="deleteSelfTitle">
+                    <h2 id="deleteSelfTitle">Xóa tài khoản của bạn?</h2>
+                    <p style="margin-top:14px">Bạn sẽ bị đăng xuất và không thể khôi phục tài khoản. Bạn có thể đăng ký tài khoản mới bằng email này.</p>
+                    <form class="resume-actions" method="post" action="<c:url value='/account/info'/>" onsubmit="leaving = true">
+                        <input type="hidden" name="csrf" value="<c:out value='${sessionScope.csrfToken}'/>">
+                        <input type="hidden" name="action" value="deleteSelf">
+                        <button type="button" autofocus onclick="this.closest('dialog').close()">Hủy</button>
+                        <button type="submit" style="background:#c62c3b;color:white">Xóa tài khoản</button>
+                    </form>
+                </dialog>
+            </c:if>
             <dialog id="leaveDialog" class="leave-dialog">
                 <p>Bạn có muốn lưu thông tin đã thay đổi ?</p>
                 <div class="library-actions">
@@ -65,7 +81,7 @@
             </dialog>
         </main><script>
             const profile = document.getElementById('profileForm');
-            const fields = ['username', 'fullName', 'email'].map(name => profile.elements[name]);
+            const fields = ['username', 'fullName', 'email'].map(name => profile.elements[name]).filter(Boolean);
             const snapshot = () => JSON.stringify(fields.map(field => field.value));
             let original = snapshot();
             let leaving = false;

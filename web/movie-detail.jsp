@@ -13,7 +13,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title><c:out value="${movie.title}"/> - MovieWeb</title>
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=genre-popup-2">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=rating-1">
     </head>
     <body>
                 <header class="header">
@@ -36,7 +36,7 @@
         <a href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
     </nav>
 </details>
-                            <c:if test="${sessionScope.loginUser.role == 'ADMIN'}">
+                            <c:if test="${sessionScope.loginUser.role == 'ADMIN' or sessionScope.loginUser.role == 'STAFF'}">
                                 <a class="account-button" href="${pageContext.request.contextPath}/admin">Quản trị</a>
                             </c:if>
                         </c:when>
@@ -85,6 +85,37 @@
                     <button class="library-button ${favorite ? 'is-favorite' : ''}" name="action" value="favorite" aria-pressed="${favorite}">Yêu thích</button>
                 </form>
                 </div>
+                <div class="rating-bar">
+                    <span class="rating-stars" aria-hidden="true">★★★★★<span style="width:${averageStars * 20}%">★★★★★</span></span>
+                    <c:choose>
+                        <c:when test="${voteCount > 0}"><span><strong>${averageStars}/5</strong> · ${voteCount} lượt bình chọn</span></c:when>
+                        <c:otherwise><span>Chưa có đánh giá</span></c:otherwise>
+                    </c:choose>
+                    <button type="button" class="library-button" aria-haspopup="dialog"
+                            onclick="document.getElementById('voteDialog').showModal()">Vote</button>
+                    <c:if test="${myStars > 0}"><small>Bạn đã chọn ${myStars} sao</small></c:if>
+                </div>
+                <dialog id="voteDialog" class="resume-dialog" aria-labelledby="voteTitle">
+                    <h2 id="voteTitle">Đánh giá phim</h2>
+                    <p><c:out value="${movie.title}"/></p>
+                    <c:choose>
+                        <c:when test="${not empty sessionScope.loginUser}">
+                            <form method="post" action="<c:url value='/movie'/>" class="vote-options">
+                                <input type="hidden" name="id" value="${movie.movieId}">
+                                <input type="hidden" name="csrf" value="<c:out value='${sessionScope.csrfToken}'/>">
+                                <c:forEach begin="1" end="5" var="star">
+                                    <button type="submit" name="stars" value="${star}" aria-label="${star} sao"
+                                            aria-pressed="${myStars == star}" class="${star <= myStars ? 'lit' : ''}">★</button>
+                                </c:forEach>
+                            </form>
+                            <p>Chọn từ 1 đến 5 sao để bình chọn.</p>
+                        </c:when>
+                        <c:otherwise>
+                            <p><a href="<c:url value='/login'/>">Đăng nhập</a> để bình chọn.</p>
+                        </c:otherwise>
+                    </c:choose>
+                    <form method="dialog"><button class="library-button">Đóng</button></form>
+                </dialog>
                 <h3 class="detail-desc-title">Nội dung phim</h3>
                 <p class="detail-desc"><c:out value="${movie.description}"/></p>
             </div>

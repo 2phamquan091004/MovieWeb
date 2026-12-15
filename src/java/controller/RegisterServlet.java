@@ -15,7 +15,7 @@ import util.PasswordUtil;
 /**
  * Xử lý đăng ký tài khoản mới.
  */
-@WebServlet(name = "RegisterServlet", urlPatterns = {"/register"})
+@WebServlet(name = "RegisterServlet", urlPatterns = {"/register", "/admin/staff"})
 public class RegisterServlet extends HttpServlet {
 
     private static final Pattern USERNAME_PATTERN
@@ -31,27 +31,37 @@ public class RegisterServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request,
             HttpServletResponse response) throws ServletException, IOException {
-        request.getRequestDispatcher("/register.jsp").forward(request, response);
+        if ("/admin/staff".equals(request.getServletPath())) {
+            try {
+                request.setAttribute("staffPage", true);
+                request.setAttribute("accounts", userDAO.listAccounts(true));
+                request.getRequestDispatcher("/WEB-INF/admin-accounts.jsp").forward(request, response);
+            } catch (SQLException | ClassNotFoundException e) {
+                throw new ServletException(e);
+            }
+        } else {
+            request.getRequestDispatcher("/register.jsp").forward(request, response);
+        }
     }
 
     @Override
     protected void doPost(HttpServletRequest request,
             HttpServletResponse response) throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
+        boolean staff = "/admin/staff".equals(request.getServletPath());
         String username = clean(request.getParameter("username"));
-        String fullName = clean(request.getParameter("fullName"));
-        String email = clean(request.getParameter("email"));
+        String fullName = staff ? null : clean(request.getParameter("fullName"));
+        String email = staff ? null : clean(request.getParameter("email"));
         String password = nullToEmpty(request.getParameter("password"));
-        String confirm = nullToEmpty(request.getParameter("confirmPassword"));
+        String confirm = staff ? null : nullToEmpty(request.getParameter("confirmPassword"));
         try {
-            String error = validate(username, fullName, email, password, confirm);
+            String error = validate(username, fullName, email, password, confirm, staff);
             if (error != null) {
                 request.setAttribute("error", error);
                 request.setAttribute("username", username);
                 request.setAttribute("fullName", fullName);
                 request.setAttribute("email", email);
-                request.getRequestDispatcher("/register.jsp")
-                        .forward(request, response);
+                doGet(request, response);
                 return;
             }
             User user = new User();
@@ -59,37 +69,43 @@ public class RegisterServlet extends HttpServlet {
             user.setFullName(fullName);
             user.setEmail(email);
             user.setPasswordHash(PasswordUtil.hash(password));
-            userDAO.insert(user);
-            response.sendRedirect(request.getContextPath() + "/register?success=1");
+            userDAO.insert(user, staff);
+            response.sendRedirect(request.getContextPath() + (staff ? "/admin/staff?msg=created" : "/register?success=1"));
         } catch (SQLException | ClassNotFoundException e) {
             throw new ServletException(e);
         }
     }
 
     private String validate(String username, String fullName, String email,
-            String password, String confirm)
+            String password, String confirm, boolean staff)
             throws SQLException, ClassNotFoundException {
         if (!USERNAME_PATTERN.matcher(username).matches()) {
             return "Tên người dùng gồm 4-50 ký tự: chữ cái không dấu, số hoặc dấu gạch dưới.";
         }
-        if (fullName.isEmpty() || fullName.codePointCount(0, fullName.length()) > 50) {
-            return "Họ tên không được để trống và tối đa 50 ký tự.";
-        }
-        if (email.length() > MAX_TEXT_LENGTH
-                || !EMAIL_PATTERN.matcher(email).matches()) {
-            return "Email không hợp lệ.";
+        if (!staff) {
+            if (fullName.isEmpty() || fullName.codePointCount(0, fullName.length()) > 50) {
+                return "Họ tên không được để trống và tối đa 50 ký tự.";
+            }
+            if (email.length() > MAX_TEXT_LENGTH
+                    || !EMAIL_PATTERN.matcher(email).matches()) {
+                return "Email không hợp lệ.";
+            }
         }
         if (password.length() < MIN_PASSWORD_LENGTH
                 || password.length() > MAX_PASSWORD_LENGTH) {
             return "Mật khẩu phải từ 6 đến 100 ký tự.";
         }
-        if (!password.equals(confirm)) {
+        if (!staff && !password.equals(confirm)) {
             return "Mật khẩu nhập lại không khớp.";
+        }
+        String emailStatus = staff ? null : userDAO.getAccountStatusByEmail(email);
+        if ("DISABLED".equals(emailStatus)) {
+            return "Gmail này đã bị vô hiệu hóa, không được phép đăng kí.";
         }
         if (userDAO.existsByUsername(username)) {
             return "Tên người dùng đã được sử dụng.";
         }
-        if (userDAO.existsByEmail(email)) {
+        if (emailStatus != null) {
             return "Email đã được đăng ký.";
         }
         return null;

@@ -24,8 +24,6 @@ public class AdminServlet extends HttpServlet {
             HttpServletResponse response)
             throws ServletException, IOException {
 
-        System.out.println("===== ADMIN SERVLET CALLED =====");
-
         try {
             request.setAttribute("totalMovies", movieDAO.countMovies());
             request.setAttribute("totalUsers", userDAO.countUsers());

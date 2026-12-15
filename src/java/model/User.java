@@ -11,6 +11,16 @@ public class User {
     private String fullName;
     private String email;
     private String role;
+    private String accountStatus;
+    private int sessionVersion;
+    public String getAccountStatus() { return accountStatus; }
+    public void setAccountStatus(String value) { accountStatus = value; }
+    public int getSessionVersion() { return sessionVersion; }
+    public void setSessionVersion(int value) { sessionVersion = value; }
+    private java.sql.Timestamp createdAt;
+
+    public java.sql.Timestamp getCreatedAt() { return createdAt; }
+    public void setCreatedAt(java.sql.Timestamp createdAt) { this.createdAt = createdAt; }
 
     public String getRole() {
         return role;

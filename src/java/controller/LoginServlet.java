@@ -50,6 +50,17 @@ public class LoginServlet extends HttpServlet {
                         .forward(request, response);
                 return;
             }
+            if (!"ACTIVE".equals(user.getAccountStatus())) {
+                String message = "Tài khoản đã bị vô hiệu hóa.";
+                if ("BANNED".equals(user.getAccountStatus())) {
+                    message = "STAFF".equals(user.getRole())
+                            ? "Tài khoản staff này đã bị dừng quyền hạn" : "Tài khoản đang bị cấm hoạt động.";
+                }
+                request.setAttribute("error", message);
+                request.setAttribute("username", username);
+                request.getRequestDispatcher("/login.jsp").forward(request, response);
+                return;
+            }
             HttpSession session = request.getSession();
             request.changeSessionId();
             user.setPasswordHash(null);

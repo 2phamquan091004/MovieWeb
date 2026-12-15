@@ -14,10 +14,10 @@ import java.util.UUID;
 import model.User;
 
 /**
- * Chỉ cho phép tài khoản có vai trò ADMIN truy cập khu vực quản trị và kiểm tra
+ * Kiểm tra quyền quản trị, phiên đăng nhập và
  * mã chống giả mạo yêu cầu (CSRF) với các thao tác POST.
  */
-@WebFilter(filterName = "AdminFilter", urlPatterns = {"/admin", "/admin/*"})
+@WebFilter(filterName = "AdminFilter", urlPatterns = "/*")
 public class AdminFilter implements Filter {
 
     @Override
@@ -26,27 +26,45 @@ public class AdminFilter implements Filter {
         HttpServletRequest req = (HttpServletRequest) request;
         HttpServletResponse resp = (HttpServletResponse) response;
         req.setCharacterEncoding("UTF-8");
+        String path = req.getServletPath();
+        if (path.startsWith("/css/") || path.startsWith("/images/") || path.startsWith("/js/")
+                || path.equals("/posters") || path.equals("/videos")) {
+            chain.doFilter(request, response);
+            return;
+        }
         HttpSession session = req.getSession(false);
         User user = session == null
                 ? null : (User) session.getAttribute("loginUser");
 
-// Kiểm tra thông tin tài khoản khi truy cập trang quản trị
-        System.out.println("===== ADMIN FILTER =====");
-
-        System.out.println("Username: "
-                + (user == null ? "null" : user.getUsername()));
-
-        System.out.println("Role: "
-                + (user == null ? "null" : user.getRole()));
-
-        System.out.println("URI: " + req.getRequestURI());
-
+        if (user != null) {
+            try {
+                User current = new dao.UserDAO().findProfileById(user.getUserId());
+                if (current == null || current.getSessionVersion() != user.getSessionVersion()) {
+                    session.invalidate();
+                    resp.sendRedirect(req.getContextPath() + "/login");
+                    return;
+                }
+                user = current;
+                session.setAttribute("loginUser", user);
+            } catch (java.sql.SQLException | ClassNotFoundException e) {
+                throw new ServletException(e);
+            }
+        }
+        if (!path.equals("/admin") && !path.startsWith("/admin/")) {
+            chain.doFilter(request, response);
+            return;
+        }
         if (user == null) {
             resp.sendRedirect(req.getContextPath() + "/login");
             return;
         }
-        if (!"ADMIN".equals(user.getRole())) {
+        resp.setHeader("Cache-Control", "no-store");
+        if (!"ADMIN".equals(user.getRole()) && !"STAFF".equals(user.getRole())) {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        if ("/admin/staff".equals(path) && !"ADMIN".equals(user.getRole())) {
+            resp.sendError(403);
             return;
         }
         String token = (String) session.getAttribute("csrfToken");

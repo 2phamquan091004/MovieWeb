@@ -14,7 +14,7 @@
             <c:set var="menuGenres" value="${requestScope.allGenres}"/>
             <c:if test="${empty menuGenres}">
                 <jsp:useBean id="navigationDAO" class="dao.GenreDAO"/>
-                <c:catch var="genreError"><c:set var="menuGenres" value="${navigationDAO.allGenres}"/></c:catch>
+                <c:catch><c:set var="menuGenres" value="${navigationDAO.allGenres}"/></c:catch>
             </c:if>
             <c:if test="${empty menuGenres}">Chưa có thể loại.</c:if>
             <c:forTokens items="representation,release,origin,elements" delims="," var="group">

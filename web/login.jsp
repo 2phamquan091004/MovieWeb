@@ -35,7 +35,7 @@
         <a href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
     </nav>
 </details>
-                            <c:if test="${sessionScope.loginUser.role == 'ADMIN'}">
+                            <c:if test="${sessionScope.loginUser.role == 'ADMIN' or sessionScope.loginUser.role == 'STAFF'}">
                                 <a class="account-button" href="${pageContext.request.contextPath}/admin">Quản trị</a>
                             </c:if>
                         </c:when>
@@ -50,6 +50,7 @@
 
         <main class="auth-box">
             <h1>Đăng nhập</h1>
+            <c:if test="${param.deleted == '1'}"><p class="form-success">Tài khoản của bạn đã được xóa.</p></c:if>
 
             <c:if test="${not empty error}">
                 <div class="form-error"><c:out value="${error}"/></div>

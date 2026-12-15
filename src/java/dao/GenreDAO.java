@@ -64,27 +64,4 @@ public class GenreDAO {
         }
         return list;
     }
-
-    /**
-     * Lấy một thể loại theo mã.
-     *
-     * @param genreId mã thể loại
-     * @return thể loại tìm được, hoặc null nếu không tồn tại
-     * @throws SQLException nếu truy vấn lỗi
-     * @throws ClassNotFoundException nếu thiếu driver JDBC
-     */
-    public Genre getGenreById(int genreId)
-            throws SQLException, ClassNotFoundException {
-        String sql = "SELECT GenreId, Name FROM Genre WHERE GenreId = ?";
-        try (Connection conn = DBContext.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, genreId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return new Genre(rs.getInt("GenreId"), rs.getString("Name"));
-                }
-            }
-        }
-        return null;
-    }
 }

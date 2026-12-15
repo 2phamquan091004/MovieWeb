@@ -574,6 +574,22 @@ a.genre-tag:hover {
     margin-bottom: 20px;
 }
 
+.dashboard-head .admin-actions {
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.dashboard-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    width: max(calc((100% - 32px) / 3), 280px);
+    max-width: 100%;
+}
+
 .btn-add {
     padding: 10px 18px;
     border-radius: 4px;
@@ -754,9 +770,29 @@ a.genre-tag:hover {
 .account-dropdown { position: absolute; right: 0; top: 100%; min-width: 210px; padding: 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card); box-shadow: 0 8px 24px #0006; z-index: 20; }
 .account-dropdown a { display: block; padding: 10px 12px; border-radius: 4px; white-space: nowrap; }
 .account-dropdown a:hover, .account-dropdown a:focus-visible { background: var(--bg); color: var(--accent); }
-.account-info { display: grid; grid-template-columns: 160px 1fr; gap: 16px; margin-top: 24px; }
-.account-info dt { color: var(--text-muted); }
-.account-info dd { overflow-wrap: anywhere; }
+
+.profile-page {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+.profile-page .account-page {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+.profile-page .profile-action {
+    width: 140px;
+    max-width: 100%;
+}
+.profile-page .profile-form {
+    margin-bottom: auto;
+    padding-bottom: 64px;
+}
+.profile-page .profile-action.btn-danger {
+    color: #ff8088;
+}
 
 .profile-form { max-width: 600px; margin-top: 24px; }
 .leave-dialog { margin: auto; max-width: calc(100vw - 32px); padding: 24px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); color: var(--text); }
@@ -767,7 +803,7 @@ a.genre-tag:hover {
 .resume-time { display: block; font-size: 30px; color: var(--accent); margin: 12px 0; }
 .resume-actions { display: flex; gap: 12px; margin-top: 24px; }
 .resume-actions button { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; cursor: pointer; }
-.resume-actions #resumeContinue { background: var(--accent); color: #111; font-weight: bold; }
+.resume-actions #resumeContinue, .resume-actions #nextEpisodeYes { background: var(--accent); color: #111; font-weight: bold; }
 
 .poster-upload-row { display: flex; align-items: center; gap: 10px; }
 .poster-upload-row > input, .poster-upload-row > select { flex: 1; min-width: 0; }
@@ -870,3 +906,18 @@ dialog.genre-panel {
 .genre-panel .genre-row:last-child { margin-bottom: 0; }
 .genre-panel a.genre-tag { font-size: 14px; border-radius: 18px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .genre-panel a.genre-tag:is(:hover,:focus-visible) { background: var(--accent); color: #111; }
+
+.rating-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin: 4px 0 20px; font-size: 14px; }
+.rating-bar small, #voteDialog p { color: var(--text-muted); font-size: 14px; }
+.rating-stars { position: relative; color: #596173; font: 25px/1.2 "Segoe UI Symbol", sans-serif; }
+.rating-stars span { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--accent); }
+.rating-bar button, #voteDialog a { color: var(--accent); }
+#voteDialog p { margin: 10px 0 18px; overflow-wrap: anywhere; }
+.vote-options { display: flex; justify-content: center; }
+.vote-options button {
+    flex: 0 1 54px; min-width: 0; padding: 4px 0; background: transparent; border: none;
+    font: clamp(26px, 9vw, 44px)/1.2 "Segoe UI Symbol", sans-serif; color: #697386; cursor: pointer;
+}
+.vote-options button.lit { color: var(--accent); }
+.vote-options:where(:has(button:is(:hover,:focus-visible))) button.lit { color: #697386; }
+.vote-options button:is(:hover,:focus-visible), .vote-options button:has(~ button:is(:hover,:focus-visible)) { color: var(--accent); }

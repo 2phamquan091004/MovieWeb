@@ -27,13 +27,6 @@ public class AccountServlet extends HttpServlet {
         response.setHeader("Pragma", "no-cache");
         response.setDateHeader("Expires", 0);
         try {
-            user = new dao.UserDAO().findProfileById(user.getUserId());
-            if (user == null) {
-                session.invalidate();
-                response.sendRedirect(request.getContextPath() + "/login");
-                return;
-            }
-            session.setAttribute("loginUser", user);
             if (session.getAttribute("csrfToken") == null) {
                 session.setAttribute("csrfToken", java.util.UUID.randomUUID().toString());
             }
@@ -67,6 +60,19 @@ public class AccountServlet extends HttpServlet {
             return;
         }
         if ("/account/info".equals(request.getServletPath())) {
+            if ("deleteSelf".equals(request.getParameter("action"))) {
+                try {
+                    if (!"USER".equals(user.getRole()) || !new dao.UserDAO().deleteSelf(user.getUserId())) {
+                        response.sendError(403);
+                        return;
+                    }
+                    session.invalidate();
+                    response.sendRedirect(request.getContextPath() + "/login?deleted=1");
+                } catch (SQLException | ClassNotFoundException e) {
+                    throw new ServletException(e);
+                }
+                return;
+            }
             updateProfile(request, response, user);
             return;
         }
@@ -97,14 +103,23 @@ public class AccountServlet extends HttpServlet {
             throws IOException, ServletException {
         response.setContentType("text/plain;charset=UTF-8");
         String username = java.util.Objects.toString(request.getParameter("username"), "").trim();
-        String fullName = java.util.Objects.toString(request.getParameter("fullName"), "").trim();
-        String email = java.util.Objects.toString(request.getParameter("email"), "").trim();
-        if (!username.matches("[A-Za-z0-9_]{4,50}") || fullName.isEmpty()
+        if (!username.matches("[A-Za-z0-9_]{4,50}")) {
+            response.setStatus(400);
+            response.getWriter().write("Tên người dùng không hợp lệ.");
+            return;
+        }
+        String fullName = user.getFullName();
+        String email = user.getEmail();
+        if (!"STAFF".equals(user.getRole())) {
+            fullName = java.util.Objects.toString(request.getParameter("fullName"), "").trim();
+            email = java.util.Objects.toString(request.getParameter("email"), "").trim();
+            if (fullName.isEmpty()
                 || fullName.codePointCount(0, fullName.length()) > 50
                 || email.length() > 100 || !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
-            response.setStatus(400);
-            response.getWriter().write("Kiểm tra tên người dùng (4–50 ký tự chữ, số, gạch dưới), họ tên (tối đa 50 ký tự) và email.");
-            return;
+                response.setStatus(400);
+                response.getWriter().write("Kiểm tra họ tên (tối đa 50 ký tự) và email.");
+                return;
+            }
         }
         try {
             if (!new dao.UserDAO().updateProfile(user.getUserId(), username, fullName, email)) {

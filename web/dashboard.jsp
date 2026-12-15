@@ -13,7 +13,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Quản trị - MovieWeb</title>
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=dashboard3">
     </head>
     <body>
         <header class="header">
@@ -24,7 +24,6 @@
 
                 </nav>
                 <div class="user-box">
-                    <a class="account-button" href="${pageContext.request.contextPath}/admin">Quản trị</a>
                     <details class="account-menu">
     <summary title="<c:out value='${sessionScope.loginUser.username}'/>">Tài khoản: <c:out value="${sessionScope.loginUser.displayName}"/> <span class="account-arrow" aria-hidden="true">▾</span></summary>
     <nav class="account-dropdown" aria-label="Tài khoản">
@@ -33,14 +32,23 @@
         <a href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
     </nav>
 </details>
+                    <a class="account-button" href="${pageContext.request.contextPath}/admin">Quản trị</a>
                 </div>
             </div>
         </header>
 
         <main class="admin">
-            <div class="admin-head">
-                <h1>Quản trị</h1>
-                <a class="btn-add" href="${pageContext.request.contextPath}/admin/movie">+ Thêm phim</a>
+            <div class="admin-head dashboard-head">
+                <div class="dashboard-title">
+                    <h1>Quản trị</h1>
+                    <a class="btn-add" href="${pageContext.request.contextPath}/admin/movie">+ Thêm phim</a>
+                </div>
+                <div class="admin-actions">
+                    <c:if test="${sessionScope.loginUser.role == 'ADMIN'}">
+                        <a class="btn-add" href="${pageContext.request.contextPath}/admin/staff">Thêm staff</a>
+                    </c:if>
+                    <a class="btn-add" href="${pageContext.request.contextPath}/admin/account_manager">Quản lí tài khoản</a>
+                </div>
             </div>
 
             <c:if test="${param.msg == 'saved'}">
@@ -110,6 +118,7 @@
                                     <div class="admin-actions">
                                         <a class="btn-small"
                                            href="${pageContext.request.contextPath}/admin/movie?id=${m.movieId}">Sửa</a>
+                                        <c:if test="${sessionScope.loginUser.role == 'ADMIN'}">
                                         <form class="inline-form"
                                               action="${pageContext.request.contextPath}/admin/movie"
                                               method="post"
@@ -119,6 +128,7 @@
                                             <input type="hidden" name="id" value="${m.movieId}">
                                             <button type="submit" class="btn-small btn-danger">Xóa</button>
                                         </form>
+                                        </c:if>
                                             <form class="inline-form"
                                                   action="${pageContext.request.contextPath}/admin/movie"
                                                   method="post">

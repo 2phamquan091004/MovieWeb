@@ -37,7 +37,7 @@
         <a href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
     </nav>
 </details>
-                            <c:if test="${sessionScope.loginUser.role == 'ADMIN'}">
+                            <c:if test="${sessionScope.loginUser.role == 'ADMIN' or sessionScope.loginUser.role == 'STAFF'}">
                                 <a class="account-button" href="${pageContext.request.contextPath}/admin">Quản trị</a>
                             </c:if>
                         </c:when>
