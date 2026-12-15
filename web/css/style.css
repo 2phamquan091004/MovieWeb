@@ -919,5 +919,5 @@ dialog.genre-panel {
     font: clamp(26px, 9vw, 44px)/1.2 "Segoe UI Symbol", sans-serif; color: #697386; cursor: pointer;
 }
 .vote-options button.lit { color: var(--accent); }
-.vote-options:where(:has(button:is(:hover,:focus-visible))) button.lit { color: #697386; }
-.vote-options button:is(:hover,:focus-visible), .vote-options button:has(~ button:is(:hover,:focus-visible)) { color: var(--accent); }
+.vote-options.preview button { color: var(--accent); }
+.vote-options.preview button.current ~ button { color: #697386; }

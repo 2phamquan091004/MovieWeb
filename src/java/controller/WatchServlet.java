@@ -39,7 +39,7 @@ public class WatchServlet extends HttpServlet {
             return;
         }
         try {
-            Movie movie = movieDAO.getMovieById(movieId);
+            Movie movie = movieDAO.getApprovedMovieById(movieId);
             List<Episode> episodes = episodeDAO.getEpisodesByMovieId(movieId);
             if (movie == null || episodes.isEmpty()) {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);

@@ -253,10 +253,10 @@ public class AdminMovieServlet extends HttpServlet {
         }
         movie.setReleaseYear(releaseYear);
 
+        if (idParam != null && !idParam.isEmpty()) {
+            movie.setMovieId(Integer.parseInt(idParam));
+        }
         if (error != null) {
-            if (idParam != null && !idParam.isEmpty()) {
-                movie.setMovieId(Integer.parseInt(idParam));
-            }
             showForm(request, response, movie, genreIds, error);
             return;
         }
@@ -271,15 +271,7 @@ public class AdminMovieServlet extends HttpServlet {
             }
             movie.setPosterUrl("posters/" + filename);
         }
-        if (idParam == null || idParam.isEmpty()) {
-            int newId = movieDAO.insert(movie);
-            movieDAO.setGenres(newId, genreIds);
-            movie.setMovieId(newId);
-        } else {
-            movie.setMovieId(Integer.parseInt(idParam));
-            movieDAO.update(movie);
-            movieDAO.setGenres(movie.getMovieId(), genreIds);
-        }
+        movie.setMovieId(movieDAO.save(movie, genreIds));
         for (int index = 0; index < videos.size(); index++) {
             jakarta.servlet.http.Part video = videos.get(index);
             java.nio.file.Files.createDirectories(VideoServlet.UPLOAD_DIR);

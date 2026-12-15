@@ -332,19 +332,35 @@ public class MovieDAO {
         }
     }
 
-  /**
-     * Thêm một phim mới.
-     *
-     * @param movie phim cần thêm
-     * @return mã phim vừa tạo
-     * @throws SQLException nếu truy vấn lỗi
-     * @throws ClassNotFoundException nếu thiếu driver JDBC
+    /**
+     * Lưu thông tin phim và thể loại trong cùng giao dịch.
+     * Phim mới có movieId bằng 0 cho đến khi giao dịch thành công.
      */
-    public int insert(Movie movie) throws SQLException, ClassNotFoundException {
+    public int save(Movie movie, List<Integer> genreIds)
+            throws SQLException, ClassNotFoundException {
+        try (Connection conn = DBContext.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                int movieId = movie.getMovieId();
+                if (movieId == 0) {
+                    movieId = insert(conn, movie);
+                } else {
+                    update(conn, movie);
+                }
+                setGenres(conn, movieId, genreIds);
+                conn.commit();
+                return movieId;
+            } catch (SQLException | RuntimeException e) {
+                rollback(conn, e);
+                throw e;
+            }
+        }
+    }
+
+    private int insert(Connection conn, Movie movie) throws SQLException {
         String sql = "INSERT INTO Movie (Title, Description, ReleaseYear, "
                 + "PosterUrl, Actors, IsSeries, Producer, ReleaseStatus) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection conn = DBContext.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql,
+        try (PreparedStatement ps = conn.prepareStatement(sql,
                         Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, movie.getTitle());
             ps.setString(2, movie.getDescription());
@@ -356,27 +372,39 @@ public class MovieDAO {
             ps.setString(8, movie.getReleaseStatus());
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
-                rs.next();
+                if (!rs.next()) {
+                    throw new SQLException("Không lấy được mã phim vừa thêm.");
+                }
                 return rs.getInt(1);
             }
         }
     }
 
+    private void update(Connection conn, Movie movie) throws SQLException {
+        String sql = "UPDATE Movie SET Title = ?, Description = ?, "
+                + "ReleaseYear = ?, PosterUrl = ?, Actors = ?, IsSeries = ?, Producer = ?, ReleaseStatus = ? "
+                + "WHERE MovieId = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, movie.getTitle());
+            ps.setString(2, movie.getDescription());
+            ps.setInt(3, movie.getReleaseYear());
+            ps.setString(4, movie.getPosterUrl());
+            ps.setString(5, movie.getActors());
+            ps.setBoolean(6, movie.isSeries());
+            ps.setString(7, movie.getProducer());
+            ps.setString(8, movie.getReleaseStatus());
+            ps.setInt(9, movie.getMovieId());
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("Không tìm thấy phim cần cập nhật.");
+            }
+        }
+    }
 
-    /**
-     * Gán lại danh sách thể loại cho một phim, thay thế toàn bộ thể loại cũ.
-     *
-     * @param movieId mã phim
-     * @param genreIds danh sách mã thể loại được chọn
-     * @throws SQLException nếu truy vấn lỗi
-     * @throws ClassNotFoundException nếu thiếu driver JDBC
-     */
-    public void setGenres(int movieId, List<Integer> genreIds)
-            throws SQLException, ClassNotFoundException {
-        deleteByMovieId("Movie_Genre", movieId);
+    private void setGenres(Connection conn, int movieId, List<Integer> genreIds)
+            throws SQLException {
+        deleteByMovieId(conn, "Movie_Genre", movieId);
         String sql = "INSERT INTO Movie_Genre (MovieId, GenreId) VALUES (?, ?)";
-        try (Connection conn = DBContext.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             for (int genreId : genreIds) {
                 ps.setInt(1, movieId);
                 ps.setInt(2, genreId);
@@ -388,52 +416,37 @@ public class MovieDAO {
         }
     }
 
-   /**
-     * Cập nhật một phim đã có.
-     *
-     * @param movie phim cần cập nhật, phải có movieId hợp lệ
-     * @throws SQLException nếu truy vấn lỗi
-     * @throws ClassNotFoundException nếu thiếu driver JDBC
-     */
-    public void update(Movie movie) throws SQLException, ClassNotFoundException {
-        String sql = "UPDATE Movie SET Title = ?, Description = ?, "
-                + "ReleaseYear = ?, PosterUrl = ?, Actors = ?, IsSeries = ?, Producer = ?, ReleaseStatus = ? "
-                + "WHERE MovieId = ?";
-        try (Connection conn = DBContext.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, movie.getTitle());
-            ps.setString(2, movie.getDescription());
-            ps.setInt(3, movie.getReleaseYear());
-            ps.setString(4, movie.getPosterUrl());
-            ps.setString(5, movie.getActors());
-            ps.setBoolean(6, movie.isSeries());
-            ps.setString(7, movie.getProducer());
-            ps.setString(8, movie.getReleaseStatus());
-            ps.setInt(9, movie.getMovieId());
-            ps.executeUpdate();
-        }
-    }
-    
-    private void deleteByMovieId(String table, int movieId)
-            throws SQLException, ClassNotFoundException {
+    private void deleteByMovieId(Connection conn, String table, int movieId)
+            throws SQLException {
         String sql = "DELETE FROM " + table + " WHERE MovieId = ?";
-        try (Connection conn = DBContext.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, movieId);
             ps.executeUpdate();
         }
     }
-        /**
-     * Xóa một phim cùng toàn bộ dữ liệu liên quan (lịch sử xem, tập, thể loại).
-     *
-     * @param movieId mã phim cần xóa
-     * @throws SQLException nếu truy vấn lỗi
-     * @throws ClassNotFoundException nếu thiếu driver JDBC
-     */
+
+    /** Xóa phim và dữ liệu liên quan trong cùng giao dịch. */
     public void deleteMovie(int movieId) throws SQLException, ClassNotFoundException {
-        deleteByMovieId("WatchHistory", movieId);
-        deleteByMovieId("Episode", movieId);
-        deleteByMovieId("Movie_Genre", movieId);
-        deleteByMovieId("Movie", movieId);
+        try (Connection conn = DBContext.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                deleteByMovieId(conn, "WatchHistory", movieId);
+                deleteByMovieId(conn, "Episode", movieId);
+                deleteByMovieId(conn, "Movie_Genre", movieId);
+                deleteByMovieId(conn, "Movie", movieId);
+                conn.commit();
+            } catch (SQLException | RuntimeException e) {
+                rollback(conn, e);
+                throw e;
+            }
+        }
+    }
+
+    private void rollback(Connection conn, Exception cause) {
+        try {
+            conn.rollback();
+        } catch (SQLException rollbackError) {
+            cause.addSuppressed(rollbackError);
+        }
     }
 }

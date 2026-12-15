@@ -108,6 +108,20 @@
                                             aria-pressed="${myStars == star}" class="${star <= myStars ? 'lit' : ''}">★</button>
                                 </c:forEach>
                             </form>
+                            <script>
+                                const votes = document.querySelector('.vote-options');
+                                function previewStars() {
+                                    const current = votes.querySelector('button:hover')
+                                            || votes.querySelector('button:focus-visible');
+                                    votes.classList.toggle('preview', !!current);
+                                    for (const star of votes.querySelectorAll('button')) {
+                                        star.classList.toggle('current', star === current);
+                                    }
+                                }
+                                for (const event of ['mouseover', 'mouseout', 'focusin', 'focusout']) {
+                                    votes.addEventListener(event, previewStars);
+                                }
+                            </script>
                             <p>Chọn từ 1 đến 5 sao để bình chọn.</p>
                         </c:when>
                         <c:otherwise>
