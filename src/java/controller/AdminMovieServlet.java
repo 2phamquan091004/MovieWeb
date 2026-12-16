@@ -37,9 +37,9 @@ public class AdminMovieServlet extends HttpServlet {
             if (idParam != null) {
                 int movieId;
                 try {
-                    movieId = Integer.parseInt(idParam);
+                    movieId = parseId(idParam);
                 } catch (NumberFormatException e) {
-                    response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                    response.sendError(HttpServletResponse.SC_BAD_REQUEST);
                     return;
                 }
                 movie = movieDAO.getMovieById(movieId);
@@ -66,8 +66,8 @@ public class AdminMovieServlet extends HttpServlet {
                 int movieId;
                 int episodeId;
                 try {
-                    movieId = Integer.parseInt(request.getParameter("id"));
-                    episodeId = Integer.parseInt(request.getParameter("episodeId"));
+                    movieId = parseId(request.getParameter("id"));
+                    episodeId = parseId(request.getParameter("episodeId"));
                 } catch (NumberFormatException e) {
                     response.sendError(400);
                     return;
@@ -94,24 +94,26 @@ public class AdminMovieServlet extends HttpServlet {
                     response.sendError(403);
                     return;
                 }
-                int movieId = Integer.parseInt(request.getParameter("id"));
+                int movieId = parseId(request.getParameter("id"));
                 movieDAO.deleteMovie(movieId);
                 response.sendRedirect(request.getContextPath() + "/admin?msg=deleted");
                 return;
             }
             if ("approve".equals(action)) {
-                int movieId = Integer.parseInt(request.getParameter("id"));
+                int movieId = parseId(request.getParameter("id"));
                 movieDAO.setApproved(movieId, true);
                 response.sendRedirect(request.getContextPath() + "/admin?msg=approved");
                 return;
             }
             if ("unapprove".equals(action)) {
-                int movieId = Integer.parseInt(request.getParameter("id"));
+                int movieId = parseId(request.getParameter("id"));
                 movieDAO.setApproved(movieId, false);
                 response.sendRedirect(request.getContextPath() + "/admin?msg=unapproved");
                 return;
             }
             save(request, response);
+        } catch (NumberFormatException e) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
         } catch (SQLException | ClassNotFoundException e) {
             throw new ServletException(e);
         }
@@ -125,7 +127,7 @@ public class AdminMovieServlet extends HttpServlet {
         String yearText = clean(request.getParameter("releaseYear"));
         String posterUrl = clean(request.getParameter("posterUrl"));
         if (idParam != null && !idParam.isEmpty()) {
-            Movie existing = movieDAO.getMovieById(Integer.parseInt(idParam));
+            Movie existing = movieDAO.getMovieById(parseId(idParam));
             if (existing == null) {
                 response.sendError(404);
                 return;
@@ -254,7 +256,7 @@ public class AdminMovieServlet extends HttpServlet {
         movie.setReleaseYear(releaseYear);
 
         if (idParam != null && !idParam.isEmpty()) {
-            movie.setMovieId(Integer.parseInt(idParam));
+            movie.setMovieId(parseId(idParam));
         }
         if (error != null) {
             showForm(request, response, movie, genreIds, error);
@@ -306,6 +308,14 @@ public class AdminMovieServlet extends HttpServlet {
         request.setAttribute("error", error);
         request.getRequestDispatcher("/movie-form.jsp")
                 .forward(request, response);
+    }
+
+    private int parseId(String value) {
+        int id = Integer.parseInt(value);
+        if (id <= 0) {
+            throw new NumberFormatException("ID must be positive.");
+        }
+        return id;
     }
 
     private String clean(String value) {
