@@ -40,18 +40,32 @@ public class PasswordUtil {
      *
      * @param password mật khẩu người dùng nhập
      * @param stored chuỗi đã lưu, tạo bởi {@link #hash(String)}
-     * @return true nếu khớp
+     * @return true nếu khớp, false nếu không khớp hoặc chuỗi đã lưu không hợp lệ
      */
     public static boolean verify(String password, String stored) {
-        String[] parts = stored.split(":");
+        if (password == null || stored == null) {
+            return false;
+        }
+        String[] parts = stored.split(":", -1);
         if (parts.length != 3) {
             return false;
         }
-        int iterations = Integer.parseInt(parts[0]);
-        byte[] salt = Base64.getDecoder().decode(parts[1]);
-        byte[] expected = Base64.getDecoder().decode(parts[2]);
-        byte[] actual = pbkdf2(password.toCharArray(), salt, iterations);
-        return MessageDigest.isEqual(expected, actual);
+        try {
+            int iterations = Integer.parseInt(parts[0]);
+            if (iterations <= 0) {
+                return false;
+            }
+            byte[] salt = Base64.getDecoder().decode(parts[1]);
+            byte[] expected = Base64.getDecoder().decode(parts[2]);
+            if (salt.length != SALT_BYTES || expected.length != KEY_LENGTH / 8) {
+                return false;
+            }
+            byte[] actual = pbkdf2(password.toCharArray(), salt, iterations);
+            return MessageDigest.isEqual(expected, actual);
+        } catch (IllegalArgumentException e) {
+            // Includes invalid iteration numbers and malformed Base64.
+            return false;
+        }
     }
 
     private static byte[] pbkdf2(char[] password, byte[] salt, int iterations) {
